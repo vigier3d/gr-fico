@@ -1,0 +1,229 @@
+<!DOCTYPE html> <!-- Define que o documento é HTML5 -->
+<html lang="pt-br"> <!-- Define idioma como português do Brasil -->
+<head>
+  <meta charset="UTF-8"> <!-- Garante acentuação correta (UTF-8) -->
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <!-- Reforço de charset para navegadores antigos -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Responsividade -->
+  <title>Sistema Financeiro</title> <!-- Título da aba -->
+
+  <!-- Biblioteca de gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- Importa Chart.js -->
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; } /* Reset padrão */
+
+    body {
+      font-family: Arial, sans-serif; /* Fonte padrão */
+      background: #f5f6fa; /* Cor de fundo */
+      display: flex; /* Layout flexível */
+      flex-direction: column; /* Organização vertical */
+      min-height: 100vh; /* Altura mínima da tela */
+    }
+
+    header {
+      background: #1e272e; /* Cor do topo */
+      color: white; /* Cor do texto */
+      padding: 15px; /* Espaçamento interno */
+      text-align: center; /* Centraliza texto */
+    }
+
+    nav {
+      display: flex; /* Layout flex */
+      justify-content: center; /* Centraliza botões */
+      gap: 10px; /* Espaço entre botões */
+      margin-top: 10px; /* Espaço acima */
+      flex-wrap: wrap; /* Quebra linha no mobile */
+    }
+
+    nav button {
+      padding: 10px 15px; /* Espaçamento interno */
+      border: none; /* Remove borda */
+      background: #0fbcf9; /* Cor botão */
+      color: white; /* Texto branco */
+      border-radius: 5px; /* Borda arredondada */
+      cursor: pointer; /* Cursor de clique */
+    }
+
+    nav button:hover { background: #0984e3; } /* Efeito hover */
+
+    main {
+      flex: 1; /* Ocupa espaço disponível */
+      padding: 20px; /* Espaçamento */
+    }
+
+    .container { display: none; } /* Oculta telas */
+    .active { display: block; } /* Mostra tela ativa */
+
+    form {
+      display: flex; /* Layout flex */
+      flex-direction: column; /* Coluna */
+      gap: 10px; /* Espaçamento */
+      max-width: 400px; /* Largura máxima */
+    }
+
+    input {
+      padding: 10px; /* Espaçamento interno */
+      border-radius: 5px; /* Borda arredondada */
+      border: 1px solid #ccc; /* Borda leve */
+    }
+
+    button.submit { background: #05c46b; } /* Botão verde */
+
+    table {
+      width: 100%; /* Largura total */
+      margin-top: 20px; /* Espaço acima */
+      border-collapse: collapse; /* Junta bordas */
+      background: white; /* Fundo branco */
+    }
+
+    th, td {
+      padding: 10px; /* Espaçamento */
+      border: 1px solid #ddd; /* Borda */
+      text-align: center; /* Centraliza */
+    }
+
+    footer {
+      background: #1e272e; /* Fundo */
+      color: white; /* Texto */
+      text-align: center; /* Centraliza */
+      padding: 10px; /* Espaçamento */
+    }
+
+    @media(max-width: 600px) {
+      form { width: 100%; } /* Ajuste mobile */
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Sistema Financeiro</h1> <!-- Nome do sistema -->
+    <nav>
+      <button onclick="mostrar('entrada')">Entradas</button> <!-- Botão 1 -->
+      <button onclick="mostrar('grafico1')">Relatório Valores</button> <!-- Botão 2 -->
+      <button onclick="mostrar('grafico2')">Relatório Lucro</button> <!-- Botão 3 -->
+    </nav>
+  </header>
+
+  <main>
+
+    <div id="entrada" class="container active"> <!-- Tela de cadastro -->
+      <h2>Cadastro de Materiais</h2>
+
+      <form onsubmit="adicionar(event)"> <!-- Formulário -->
+        <input type="text" id="nome" placeholder="Nome do material" required> <!-- Nome -->
+        <input type="number" id="valor" placeholder="Valor unitário" required> <!-- Valor -->
+        <input type="number" id="lucro" placeholder="% de lucro" required> <!-- Lucro -->
+        <button type="submit" class="submit">Adicionar</button> <!-- Botão enviar -->
+      </form>
+
+      <table> <!-- Tabela -->
+        <thead>
+          <tr>
+            <th>Nome</th> <!-- Coluna nome -->
+            <th>Valor</th> <!-- Coluna valor -->
+            <th>Lucro (%)</th> <!-- Coluna lucro -->
+          </tr>
+        </thead>
+        <tbody id="lista"></tbody> <!-- Corpo dinâmico -->
+      </table>
+    </div>
+
+    <div id="grafico1" class="container"> <!-- Tela gráfico 1 -->
+      <h2>Valores dos Materiais</h2>
+      <canvas id="chart1"></canvas> <!-- Canvas gráfico -->
+    </div>
+
+    <div id="grafico2" class="container"> <!-- Tela gráfico 2 -->
+      <h2>Lucro dos Materiais</h2>
+      <canvas id="chart2"></canvas> <!-- Canvas gráfico -->
+    </div>
+
+  </main>
+
+  <footer>
+    <p id="status">Tempo de uso: 0s | Produtos cadastrados: 0</p> <!-- Texto dinâmico -->
+  </footer>
+
+  <script>
+    let materiais = []; // Vetor que guarda os produtos
+    let chart1, chart2; // Variáveis dos gráficos
+
+    let inicio = Date.now(); // Marca o início do uso do site
+
+    function mostrar(id) {
+      document.querySelectorAll('.container').forEach(c => c.classList.remove('active')); // Esconde tudo
+      document.getElementById(id).classList.add('active'); // Mostra selecionado
+
+      if(id === 'grafico1') gerarGrafico1(); // Gera gráfico 1
+      if(id === 'grafico2') gerarGrafico2(); // Gera gráfico 2
+    }
+
+    function adicionar(e) {
+      e.preventDefault(); // Impede reload
+
+      let nome = document.getElementById('nome').value; // Captura nome
+      let valor = parseFloat(document.getElementById('valor').value); // Captura valor
+      let lucro = parseFloat(document.getElementById('lucro').value); // Captura lucro
+
+      materiais.push({ nome, valor, lucro }); // Adiciona ao vetor
+
+      atualizarTabela(); // Atualiza tabela
+      e.target.reset(); // Limpa formulário
+    }
+
+    function atualizarTabela() {
+      let lista = document.getElementById('lista'); // Pega tabela
+      lista.innerHTML = ''; // Limpa
+
+      materiais.forEach(m => {
+        lista.innerHTML += `
+          <tr>
+            <td>${m.nome}</td>
+            <td>${m.valor}</td>
+            <td>${m.lucro}</td>
+          </tr>`; // Insere linha
+      });
+    }
+
+    function gerarGrafico1() {
+      let nomes = materiais.map(m => m.nome); // Nomes
+      let valores = materiais.map(m => m.valor); // Valores
+
+      if(chart1) chart1.destroy(); // Destroi gráfico antigo
+
+      chart1 = new Chart(document.getElementById('chart1'), {
+        type: 'bar', // Tipo barra
+        data: {
+          labels: nomes,
+          datasets: [{ label: 'Valores', data: valores }]
+        }
+      });
+    }
+
+    function gerarGrafico2() {
+      let nomes = materiais.map(m => m.nome); // Nomes
+      let lucros = materiais.map(m => m.lucro); // Lucros
+
+      if(chart2) chart2.destroy(); // Destroi antigo
+
+      chart2 = new Chart(document.getElementById('chart2'), {
+        type: 'line', // Tipo linha
+        data: {
+          labels: nomes,
+          datasets: [{ label: 'Lucro %', data: lucros }]
+        }
+      });
+    }
+
+    // Atualiza rodapé a cada segundo
+    setInterval(() => {
+      let tempo = Math.floor((Date.now() - inicio) / 1000); // Calcula tempo em segundos
+      document.getElementById('status').innerText =
+        `Tempo de uso: ${tempo}s | Produtos cadastrados: ${materiais.length}`; // Atualiza texto
+    }, 1000);
+
+  </script>
+
+</body>
+</html>
